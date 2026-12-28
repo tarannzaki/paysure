@@ -373,3 +373,41 @@ def test_scammer_debit_sms_blocked_even_if_llm_misclassifies_as_credit():
     )
     assert verdict.color == "amber"
     assert verdict.code == "NOT_CREDITED"
+
+
+@pytest.mark.parametrize(
+    "debit_sms",
+    [
+        "Acct XX123 debited for Rs 1600.00 on 28-Dec-26; SOME SHOP credited. UPI:612345678901.",
+        "Rs.1600.00 credited to SOME SHOP and debited from a/c XX123. UPI Ref 612345678901.",
+        "Sent Rs.1600.00 from A/C x1234 to SOME SHOP on 28/12/26. Ref 612345678901.",
+        "Paid Rs 1600 from a/c XX123 to SOME SHOP. UPI Ref 612345678901.",
+        "Sent Rs1600 from A/C x1234 to SOME SHOP. UPI Ref 612345678901.",
+    ],
+)
+def test_debit_wording_blocks_green_even_when_sms_also_says_credited(debit_sms: str):
+    """A debit alert naming the credited shop must not pass if Gemini misreads it."""
+    ext = _make_extraction(sms_is_credit=True, sms_amount=1600.0, sms_utr="612345678901")
+    verdict, _ = evaluate_verdict(
+        ext, sms_provided=True, store=InMemoryUTRStore(), now=FIXED_TIME, raw_sms_text=debit_sms
+    )
+    assert verdict.color == "amber"
+    assert verdict.code == "NOT_CREDITED"
+    assert "debit" in verdict.reason.lower()
+
+
+@pytest.mark.parametrize(
+    "credit_sms",
+    [
+        "Rs.1600.00 credited to a/c XX0000 on 28-12-26 by UPI from demobuyer@demo. UPI Ref No 612345678901.",
+        "A/C XXXXXX1234 credited by INR 1600.00 on 28Dec26 trf from buyer@okaxis Ref 612345678901.",
+        "Alert: Rs 1,600.00 credited to HDFC Bank A/C ...1234 on 28-12-26- UPI/buyer@ybl/612345678901.",
+        "Received Rs.1600.00 in your bank a/c X1234 from buyer@upi. UPI Ref 612345678901.",
+    ],
+)
+def test_ordinary_credit_alerts_still_turn_green(credit_sms: str):
+    ext = _make_extraction(sms_is_credit=True, sms_amount=1600.0, sms_utr="612345678901")
+    verdict, _ = evaluate_verdict(
+        ext, sms_provided=True, store=InMemoryUTRStore(), now=FIXED_TIME, raw_sms_text=credit_sms
+    )
+    assert verdict.code == "MATCHED"

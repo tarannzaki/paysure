@@ -17,29 +17,29 @@ from app.storage import StorageUnavailableError, UTRStore, hash_utr
 
 IST = timezone(timedelta(hours=5, minutes=30))
 _UTR_12_DIGITS_RE = re.compile(r"^\d{12}$")
-_DEBIT_WORDS_RE = re.compile(r"\b(debited|withdrawn|spent|paid\s+to|sent\s+to|dr\.?\s+from)\b", re.IGNORECASE)
-_CREDIT_WORDS_RE = re.compile(r"\b(credited|received|deposited|cr\.?\s+to)\b", re.IGNORECASE)
+_DEBIT_WORDS_RE = re.compile(
+    r"\b(?:debited|withdrawn|spent|dr\.?\s+from|(?:paid|sent)\s+(?:to\b|rs|inr|₹))",
+    re.IGNORECASE,
+)
 
 
-def _sms_grounding_allows_credit(raw_sms: str | None, sms_utr: str | None) -> tuple[bool, bool]:
-    """Deterministic defense against LLM misreads or cross-modal prompt injection.
+def sms_confirms_credit(is_credit: bool, raw_sms: str | None) -> bool:
+    """True only if Gemini read a credit AND the SMS has no debit wording.
 
-    Returns (credit_wording_ok, utr_present_in_raw_sms).
-    When raw_sms is omitted (legacy callers), trusts structured extraction.
+    Debit alerts often name the shop that was "credited", so any debit wording
+    blocks the credit, whatever else the message says. When raw_sms is None
+    (legacy callers), trusts structured extraction.
     """
+    if not is_credit:
+        return False
     if raw_sms is None:
-        return True, True
-    stripped = raw_sms.strip()
-    if not stripped:
-        return False, False
-    has_debit = bool(_DEBIT_WORDS_RE.search(stripped))
-    has_credit = bool(_CREDIT_WORDS_RE.search(stripped))
-    credit_wording_ok = not (has_debit and not has_credit)
-    if sms_utr is None:
-        return credit_wording_ok, False
-    compact_sms = re.sub(r"[\s\-]+", "", stripped)
-    utr_present = sms_utr in compact_sms
-    return credit_wording_ok, utr_present
+        return True
+    return bool(raw_sms.strip()) and not _DEBIT_WORDS_RE.search(raw_sms)
+
+
+def _utr_in_raw_sms(raw_sms: str, sms_utr: str | None) -> bool:
+    """True if the UTR Gemini reported literally appears in the pasted SMS."""
+    return sms_utr is not None and sms_utr in re.sub(r"[\s\-]+", "", raw_sms)
 
 
 def clean_utr(raw: str | None) -> str | None:
@@ -135,10 +135,9 @@ def evaluate_verdict(
 
     sms_utr = clean_utr(sms.utr) if sms_provided else None
     sms_paise = to_paise(sms.amount) if sms_provided else None
-    credit_wording_ok, utr_in_raw_sms = _sms_grounding_allows_credit(raw_sms_text, sms_utr)
-    if sms_provided and raw_sms_text is not None and not utr_in_raw_sms:
+    if raw_sms_text is not None and not _utr_in_raw_sms(raw_sms_text, sms_utr):
         sms_utr = None
-    sms_is_credit = bool(sms_provided and sms.is_credit and credit_wording_ok)
+    sms_is_credit = sms_provided and sms_confirms_credit(sms.is_credit, raw_sms_text)
 
     reuse = ReuseData(checked=False, previously_used=False, first_used_at=None)
 
@@ -331,7 +330,7 @@ def evaluate_verdict(
         )
 
     # Rule 8: Safe fail-closed fallback -> AMBER ("Not credited yet").
-    if sms_provided and not sms.is_credit:
+    if sms_provided and not sms_is_credit:
         reason = (
             "The pasted SMS does not confirm money credited to your account (a debit or "
             "non-credit alert can never verify incoming payment)."

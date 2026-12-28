@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/FastAPI-Python_3.12+-0E1013?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
   <img src="https://img.shields.io/badge/Forensics-Pillow_ELA-0E1013?style=flat-square" alt="Pillow ELA" />
   <img src="https://img.shields.io/badge/Deploy-Google_Cloud_Run-0E1013?style=flat-square&logo=googlecloud&logoColor=white" alt="Cloud Run" />
-  <img src="https://img.shields.io/badge/Tests-31_unit_%2B_14_live_passing-0F6D43?style=flat-square" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-43_unit_%2B_14_live_passing-0F6D43?style=flat-square" alt="Tests Passing" />
 </p>
 
 Built for **Gemini 4 Sprints · Hyderabad · Finance: Fraud Detection**  
@@ -126,7 +126,7 @@ Collapsed by default so a busy shopkeeper gets a 2-second verdict first. Expandi
 
 | Suite | Coverage | Result |
 | :--- | :--- | :---: |
-| **Automated Unit Tests** (`pytest -v`) | All 8 deterministic verdict rules, debit/prompt-injection guards, paise & spaced-UTR normalization, SHA-256 atomic reuse & scoped reset, Pillow ELA `1.95×` ratio, FastAPI routes | **31 / 31 passed** |
+| **Automated Unit Tests** (`pytest -v`) | All 8 deterministic verdict rules, debit/prompt-injection guards, paise & spaced-UTR normalization, SHA-256 atomic reuse & scoped reset, Pillow ELA `1.95×` ratio, FastAPI routes | **43 / 43 passed** |
 | **Live Real-World Stress Suite** | Messy SBI / HDFC / Axis bank SMSes, debit trap, pending/failed screens, non-payment photo, prompt-injection screenshot, ₹1 mismatch, wrong customer UTR, WhatsApp Q38 low-res JPEG, RGBA PNG, bad 400 inputs, concurrent double-tap race | **14 / 14 passed** |
 | **Live Gemini 4 Smoke Test** | Single multimodal call (`screenshot + ELA + SMS`) on `gemini-4-hydrogen` | **Verified** |
 
@@ -188,7 +188,7 @@ paysure/
 │   └── config.py          # Environment config (GEMINI_MODEL, STORAGE_MODE, ENABLE_ELA)
 ├── static/                # Single-screen phone-first UI (HTML, CSS, JS) + 4 synthetic demo samples
 ├── scripts/               # Deterministic synthetic UPI sample generator
-├── tests/                 # 31 pytest unit & HTTP tests
+├── tests/                 # 43 pytest unit & HTTP tests
 ├── docs/screenshots/      # Live mobile captures used in this README
 ├── Dockerfile             # Production python:3.12-slim Cloud Run image
 ├── research.md            # RPI Phase 1 — domain, UPI UTR, forensics & threat research

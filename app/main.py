@@ -28,7 +28,7 @@ from app.schemas import (
     SmsComparison,
 )
 from app.storage import StorageUnavailableError, UTRStore, build_store
-from app.verdict import clean_utr, evaluate_verdict, format_inr, to_paise
+from app.verdict import clean_utr, evaluate_verdict, format_inr, sms_confirms_credit, to_paise
 
 logging.basicConfig(
     level=logging.INFO,
@@ -139,7 +139,7 @@ def create_app(
         return BUILTIN_SAMPLES
 
     @app.post("/api/reset-demo", response_model=ResetDemoResponse)
-    async def reset_demo():
+    def reset_demo():
         """Remove ONLY the hashed record for the built-in sample UTR (612345678901)."""
         try:
             removed = app.state.store.delete_demo_utr()
@@ -155,14 +155,16 @@ def create_app(
         )
 
     @app.post("/api/check", response_model=CheckResponse)
-    async def check_payment(
+    def check_payment(
         screenshot: UploadFile = File(...),
         sms_text: str = Form(default=""),
     ):
+        # Plain `def` on purpose: Gemini, Pillow and Firestore calls all block, so
+        # FastAPI must run this in a worker thread to keep serving other requests.
         started = time.perf_counter()
         runtime_cfg: Settings = app.state.settings
 
-        raw_bytes = await screenshot.read()
+        raw_bytes = screenshot.file.read()
         try:
             mime_type = validate_image_bytes(raw_bytes, max_bytes=runtime_cfg.max_upload_bytes)
         except InvalidImageError as exc:
@@ -225,7 +227,7 @@ def create_app(
                 ),
                 sms=SmsComparison(
                     provided=sms_provided,
-                    is_credit=bool(sms_provided and sms.is_credit),
+                    is_credit=sms_provided and sms_confirms_credit(sms.is_credit, trimmed_sms),
                     amount=sms.amount if sms_provided else None,
                     amount_formatted=format_inr(sms_paise),
                     utr=clean_utr(sms.utr) if (sms_provided and sms.utr) else None,
