@@ -7,5 +7,6 @@ __pycache__
 .pytest_cache
 .env
 tests/
+docs/
 research.md
 plan.md
