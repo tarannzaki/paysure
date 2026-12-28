@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Protocol
 
-from app.config import DEMO_UTR
+from app.config import DEMO_UTRS
 
 
 class StorageUnavailableError(RuntimeError):
@@ -94,9 +94,12 @@ class InMemoryUTRStore:
             return True, record
 
     def delete_demo_utr(self) -> bool:
-        demo_hash = hash_utr(DEMO_UTR)
+        removed = False
         with self._lock:
-            return self._records.pop(demo_hash, None) is not None
+            for demo_utr in DEMO_UTRS:
+                if self._records.pop(hash_utr(demo_utr), None) is not None:
+                    removed = True
+        return removed
 
 
 class FirestoreUTRStore:
@@ -200,14 +203,15 @@ class FirestoreUTRStore:
             raise StorageUnavailableError(f"Firestore write failed: {exc}") from exc
 
     def delete_demo_utr(self) -> bool:
-        demo_hash = hash_utr(DEMO_UTR)
         try:
             client = self._get_client()
-            doc_ref = client.collection(self._collection_name).document(demo_hash)
-            existed = doc_ref.get().exists
-            if existed:
-                doc_ref.delete()
-            return existed
+            removed = False
+            for demo_utr in DEMO_UTRS:
+                doc_ref = client.collection(self._collection_name).document(hash_utr(demo_utr))
+                if doc_ref.get().exists:
+                    doc_ref.delete()
+                    removed = True
+            return removed
         except StorageUnavailableError:
             raise
         except Exception as exc:  # pragma: no cover

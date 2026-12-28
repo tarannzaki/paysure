@@ -12,6 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 DEMO_UTR = "612345678901"
+DEMO_UTRS = (DEMO_UTR, "636211445566")
 DEMO_SMS_A = (
     "Rs.1600.00 credited to a/c XX0000 on 28-12-26 by UPI from "
     "demobuyer@demo. UPI Ref No 612345678901. - DEMO BANK"
