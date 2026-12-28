@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PaySure — Check UPI payments before handing over goods</title>
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <h1 class="brand">PaySure</h1>
+      <p class="subtitle">Check the payment before you hand over the goods.</p>
+    </header>
+
+    <!-- Result / Verdict Area (dominant element, scrolled into view on check) -->
+    <section
+      id="verdict-section"
+      class="verdict-card hidden"
+      role="status"
+      aria-live="polite"
+      tabindex="-1"
+    >
+      <div class="verdict-top">
+        <span id="verdict-icon" class="verdict-icon" aria-hidden="true"></span>
+        <div>
+          <p id="verdict-label" class="verdict-kicker"></p>
+          <h2 id="verdict-title" class="verdict-title"></h2>
+        </div>
+      </div>
+      <p id="verdict-reason" class="verdict-reason"></p>
+      <div class="verdict-action-box">
+        <span class="verdict-action-label">Next step</span>
+        <p id="verdict-next" class="verdict-next"></p>
+      </div>
+      <button id="next-check-btn" type="button" class="btn btn-secondary next-check-btn">
+        Check another payment
+      </button>
+    </section>
+
+    <!-- Error Card -->
+    <section id="error-section" class="error-card hidden" role="alert">
+      <p id="error-message" class="error-message"></p>
+      <button id="retry-btn" type="button" class="btn btn-secondary">Try again</button>
+    </section>
+
+    <!-- Collapsible "See why" details (closed by default) -->
+    <details id="see-why" class="details-card hidden">
+      <summary class="details-summary">See why</summary>
+      <div class="details-body">
+        <div class="table-wrap">
+          <table class="compare-table" aria-label="Screenshot compared with bank SMS">
+            <thead>
+              <tr>
+                <th scope="col">Field</th>
+                <th scope="col">Screenshot</th>
+                <th scope="col">Your bank SMS</th>
+              </tr>
+            </thead>
+            <tbody id="compare-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="editing-block" class="info-block hidden">
+          <h3 class="block-heading">Visual check notes</h3>
+          <ul id="editing-list" class="plain-list"></ul>
+        </div>
+
+        <div id="pixel-check-block" class="info-block hidden">
+          <h3 class="block-heading">Pixel check</h3>
+          <p class="muted-note">Brighter areas may have been edited. This is a hint, not proof.</p>
+          <img id="ela-image" class="ela-img" alt="Error-level analysis pixel check heatmap" />
+        </div>
+
+        <p id="meta-line" class="meta-line"></p>
+      </div>
+    </details>
+
+    <!-- Quick Sample Buttons -->
+    <section class="card" aria-labelledby="samples-heading">
+      <div class="section-head">
+        <h2 id="samples-heading" class="section-title">Try a sample</h2>
+      </div>
+      <div id="sample-buttons" class="sample-grid">
+        <button type="button" class="btn btn-sample" data-sample-id="genuine">Genuine</button>
+        <button type="button" class="btn btn-sample" data-sample-id="edited">Edited amount</button>
+        <button type="button" class="btn btn-sample" data-sample-id="no-sms">No bank alert</button>
+        <button type="button" class="btn btn-sample" data-sample-id="wrong-utr">Wrong UTR</button>
+      </div>
+    </section>
+
+    <!-- Main Check Form -->
+    <form id="check-form" class="card" novalidate>
+      <div class="field">
+        <label for="screenshot-input" class="field-label">1. Payment screenshot (JPG or PNG)</label>
+        <div class="upload-box">
+          <input
+            id="screenshot-input"
+            name="screenshot"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            class="file-input"
+          />
+          <label for="screenshot-input" class="btn btn-secondary upload-trigger">
+            Choose screenshot
+          </label>
+          <span id="file-name" class="file-name">No screenshot selected</span>
+        </div>
+        <div id="preview-wrap" class="preview-wrap hidden">
+          <img id="preview-img" class="preview-img" alt="Selected payment screenshot preview" />
+          <button id="clear-file-btn" type="button" class="link-btn">Remove screenshot</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="sms-input" class="field-label">2. Paste your bank SMS (optional)</label>
+        <textarea
+          id="sms-input"
+          name="sms_text"
+          rows="3"
+          maxlength="2000"
+          class="textarea"
+          placeholder="Example: Rs.1600.00 credited to a/c XX0000 ... UPI Ref No 612345678901"
+        ></textarea>
+      </div>
+
+      <button id="check-btn" type="submit" class="btn btn-primary">
+        Check payment
+      </button>
+      <p id="loading-status" class="loading-status hidden" aria-live="polite">
+        Checking screenshot and bank SMS...
+      </p>
+    </form>
+
+    <footer class="footer">
+      <p class="honest-limit">
+        No screenshots or SMS messages are saved. A screenshot alone can never turn green.
+      </p>
+      <div class="reset-row">
+        <button id="reset-demo-btn" type="button" class="link-btn">Reset demo</button>
+        <span id="reset-status" class="reset-status" aria-live="polite"></span>
+      </div>
+    </footer>
+  </main>
+
+  <script src="/static/app.js?v=2" defer></script>
+</body>
+</html>
