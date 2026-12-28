@@ -154,23 +154,38 @@ Run the test suite:
 
 ### 2. Deploy to Google Cloud Run + Firestore
 
+Run these in [Cloud Shell](https://shell.cloud.google.com), which already has `gcloud`. The project needs billing or credits linked.
+
 ```bash
-gcloud auth login
-gcloud config set project YOUR_PROJECT_ID
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com firestore.googleapis.com --quiet
+git clone https://github.com/tarannzaki/paysure.git && cd paysure
+export PROJECT_ID=YOUR_PROJECT_ID
+gcloud config set project "$PROJECT_ID"
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com firestore.googleapis.com secretmanager.googleapis.com
 gcloud firestore databases create --location=asia-south1 --type=firestore-native
 
-PROJECT_NUMBER=$(gcloud projects describe YOUR_PROJECT_ID --format='value(projectNumber)')
-gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
-  --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
-  --role="roles/datastore.user"
-
-gcloud run deploy paysure \
-  --source . \
-  --region asia-south1 \
-  --no-invoker-iam-check \
-  --set-env-vars "GEMINI_MODEL=gemini-4-hydrogen,STORAGE_MODE=firestore,ENABLE_ELA=true,GEMINI_API_KEY=YOUR_API_KEY"
+# Let the default service account build the image and use Firestore
+export SA="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
+gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:$SA" --role=roles/run.builder --condition=None
+gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:$SA" --role=roles/datastore.user --condition=None
 ```
+
+Store the Gemini key in Secret Manager. Paste it when the prompt waits; it isn't shown or saved in shell history.
+
+```bash
+read -rsp "Gemini API key: " KEY && printf '%s' "$KEY" | gcloud secrets create gemini-api-key --data-file=- ; unset KEY
+gcloud secrets add-iam-policy-binding gemini-api-key --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor
+```
+
+Wait about two minutes for the permissions to apply, then deploy:
+
+```bash
+gcloud run deploy paysure --source . --region asia-south1 --no-invoker-iam-check \
+  --memory 1Gi --concurrency 10 --max-instances 3 \
+  --set-env-vars "GEMINI_MODEL=gemini-4-hydrogen,STORAGE_MODE=firestore,ENABLE_ELA=true" \
+  --set-secrets "GEMINI_API_KEY=gemini-api-key:1"
+```
+
+Check that `/health` on the printed URL shows `gemini-4-hydrogen` and `firestore`.
 
 ---
 
@@ -190,7 +205,14 @@ paysure/
 ├── scripts/               # Deterministic synthetic UPI sample generator
 ├── tests/                 # 43 pytest unit & HTTP tests
 ├── docs/screenshots/      # Live mobile captures used in this README
+├── LICENSE                # Apache License 2.0
 ├── Dockerfile             # Production python:3.12-slim Cloud Run image
 ├── research.md            # RPI Phase 1 — domain, UPI UTR, forensics & threat research
 └── plan.md                # RPI Phase 2 — strict-judge reviewed implementation plan
 ```
+
+---
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 Taran Podala.
