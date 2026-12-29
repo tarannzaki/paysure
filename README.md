@@ -4,7 +4,9 @@
 
 **Is this UPI payment real? Know before the goods leave the counter.**
 
-**[Try the live app](https://paysure-203483285628.asia-south1.run.app)**
+**[Try the live app](https://paysure-q9d1.onrender.com)**
+
+<sub>Free host: if it has been idle, the first load takes about a minute. The live demo runs this container on Render with the used-payment log in memory; the Cloud Run + Firestore setup is below.</sub>
 
 <p>
   <img src="https://img.shields.io/badge/Gemini_4-google--genai-0E1013?style=flat-square&logo=google&logoColor=white" alt="Gemini 4" />
